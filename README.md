@@ -1,0 +1,41 @@
+# にしさま (Oracle machine ver.beta "24-sum")
+
+毎時00分から5分間だけ、子どもの声に一言で答える神託機械。
+
+## Windows での動かし方
+
+1. Ollama を入れて `ollama pull gemma3:12b`
+2. VOICEVOX を起動しておく(ENGINE が `127.0.0.1:50021` で待つ)
+3. 依存を入れて起動する
+
+```sh
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+4. スマホから HTTPS で開けるようにする
+
+```sh
+tailscale serve --bg 8000
+```
+
+## 開発中に時間外で試す
+
+`NISHISAMA_DEV_ALWAYS_OPEN=1` を付けて起動すると、毎分ひらく。本番では付けない。
+
+## 親用のログ
+
+`NISHISAMA_ADMIN_TOKEN=合言葉` を付けて起動し、`/log?token=合言葉` を開く。
+
+## テスト
+
+```sh
+pip install pytest
+python -m pytest tests
+```
+
+## クレジット
+
+音声合成 VOICEVOX:ずんだもん(利用規約に沿って表記すること)

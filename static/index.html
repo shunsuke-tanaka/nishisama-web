@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>にしさま</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #0b0d1a; color: #e8e4d0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 24px; font-family: sans-serif; transition: background 1.5s;
+  }
+  body.open { background: #1a1740; }
+  #moon { font-size: 64px; opacity: .15; transition: opacity 1.5s; }
+  body.open #moon { opacity: 1; }
+  #kids { display: flex; gap: 16px; }
+  #kids button {
+    font-size: 56px; width: 96px; height: 96px; border-radius: 50%;
+    border: 3px solid #e8e4d0; background: transparent; color: inherit;
+  }
+  #kids button.rec { border-color: #ff6b6b; animation: pulse 1s infinite; }
+  #kids button:disabled { opacity: .25; }
+  #say { min-height: 3em; padding: 0 24px; font-size: 24px; text-align: center; line-height: 1.6; }
+  footer { position: fixed; bottom: 8px; font-size: 10px; opacity: .3; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+</style>
+</head>
+<body>
+<div id="moon">🌙</div>
+<div id="kids"></div>
+<div id="say"></div>
+<footer>音声合成 VOICEVOX:ずんだもん</footer>
+
+<script>
+const MAX_REC_MS = 10000;
+let st = { open: false };
+let ctx = null;            // AudioContext。最初のタップで作る(iPhone は鳴らす前のタップが必須)
+let busy = false;
+let rec = null;            // 録音中の MediaRecorder
+let wake = null;
+
+const $kids = document.getElementById('kids');
+const $say = document.getElementById('say');
+
+async function poll() {
+  try {
+    const r = await fetch('/state', { cache: 'no-store' });
+    st = await r.json();
+  } catch (e) { return; }
+  render();
+}
+
+function render() {
+  document.body.classList.toggle('open', st.open);
+  if (!st.open) { $kids.innerHTML = ''; if (!busy) $say.textContent = ''; return; }
+  if (busy) return;   // 録音・応答中は、画面を作り直さない
+  $kids.innerHTML = '';
+  for (const c of st.children) {
+    const b = document.createElement('button');
+    b.textContent = c.icon;
+    b.disabled = c.used;
+    b.onclick = () => onTap(c.id, b);
+    $kids.appendChild(b);
+  }
+  keepAwake();
+}
+
+async function keepAwake() {
+  try { if (!wake && navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); wake?.addEventListener('release', () => wake = null); } catch (e) {}
+}
+
+async function onTap(childId, btn) {
+  if (rec) { rec.stop(); return; }     // 録音中にもう一度押すと、おわり
+  if (busy) return;
+  busy = true;
+  ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { $say.textContent = 'マイクが つかえません'; busy = false; return; }
+
+  const chunks = [];
+  rec = new MediaRecorder(stream);
+  rec.ondataavailable = (e) => chunks.push(e.data);
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    const type = rec.mimeType || 'audio/webm';
+    rec = null;
+    btn.classList.remove('rec');
+    $say.textContent = '…';
+    await send(childId, new Blob(chunks, { type }));
+    busy = false;
+    poll();
+  };
+  rec.start();
+  btn.classList.add('rec');
+  $say.textContent = 'はなして(おわったら もういちど おす)';
+  setTimeout(() => rec && rec.state === 'recording' && rec.stop(), MAX_REC_MS);
+}
+
+async function send(childId, blob) {
+  const fd = new FormData();
+  fd.append('child_id', childId);
+  fd.append('audio', blob, 'voice');
+  let r;
+  try { r = await fetch('/ask', { method: 'POST', body: fd }); }
+  catch (e) { $say.textContent = ''; return; }
+  if (r.status !== 200) { $say.textContent = ''; return; }   // 204 などは、何も起きない
+
+  const text = decodeURIComponent(r.headers.get('X-Answer') || '');
+  const buf = await ctx.decodeAudioData(await r.arrayBuffer());
+  $say.textContent = text;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(ctx.destination);
+  src.start();
+  await new Promise((done) => (src.onended = done));
+  setTimeout(() => { if (!busy) $say.textContent = ''; }, 8000);
+}
+
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake = null; poll(); } });
+setInterval(poll, 3000);
+poll();
+</script>
+</body>
+</html>
