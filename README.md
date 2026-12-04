@@ -1,4 +1,4 @@
-# にしさま (Oracle machine ver.beta "24-sum")
+# にしさま (Oracle machine ver.alpha "24-sum")
 
 毎時 00 分から 5 分間だけ、子どもの声に一言で答える神託機械の Web フロント。
 
