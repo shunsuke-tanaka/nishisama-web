@@ -35,7 +35,7 @@ WHISPER_COMPUTE = os.getenv("NISHISAMA_WHISPER_COMPUTE", "float16")
 
 # LLM(Ollama)
 OLLAMA_URL = os.getenv("NISHISAMA_OLLAMA_URL", "http://127.0.0.1:11434")
-OLLAMA_MODEL = os.getenv("NISHISAMA_OLLAMA_MODEL", "gemma3:12b")
+OLLAMA_MODEL = os.getenv("NISHISAMA_OLLAMA_MODEL", "qwen3:8b")
 # qwen3 のような「考えてから答える」モデルは、考える部分で出力の上限を使い切って
 # content が空になる。そのため think を切る。gemma3 などには送らない
 OLLAMA_THINK_OFF = os.getenv(
@@ -44,4 +44,4 @@ OLLAMA_THINK_OFF = os.getenv(
 
 # 音声合成(VOICEVOX ENGINE)
 VOICEVOX_URL = os.getenv("NISHISAMA_VOICEVOX_URL", "http://127.0.0.1:50021")
-VOICEVOX_SPEAKER = int(os.getenv("NISHISAMA_VOICEVOX_SPEAKER", "3"))
+VOICEVOX_SPEAKER = int(os.getenv("NISHISAMA_VOICEVOX_SPEAKER", "63"))
