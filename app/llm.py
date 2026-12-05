@@ -50,18 +50,17 @@ def _clean(text: str) -> str:
 def ask(question: str) -> str:
     log.debug("ask start: url=%s model=%s question=%r", config.OLLAMA_URL, config.OLLAMA_MODEL, question)
     t0 = time.perf_counter()
+    payload = {
+        "model": config.OLLAMA_MODEL,
+        "messages": _messages(question),
+        "stream": False,
+        "keep_alive": "3m",  # 窓の中で3人続けて聞くあいだだけ載せておく
+        "options": {"temperature": 1.0, "num_predict": 80},
+    }
+    if config.OLLAMA_THINK_OFF:
+        payload["think"] = False
     try:
-        r = httpx.post(
-            f"{config.OLLAMA_URL}/api/chat",
-            json={
-                "model": config.OLLAMA_MODEL,
-                "messages": _messages(question),
-                "stream": False,
-                "keep_alive": "3m",  # 窓の中で3人続けて聞くあいだだけ載せておく
-                "options": {"temperature": 1.0, "num_predict": 80},
-            },
-            timeout=120,
-        )
+        r = httpx.post(f"{config.OLLAMA_URL}/api/chat", json=payload, timeout=120)
         log.debug("ollama response: status=%d %.2fs", r.status_code, time.perf_counter() - t0)
         r.raise_for_status()
     except httpx.HTTPError as e:
@@ -70,8 +69,15 @@ def ask(question: str) -> str:
         raise
 
     data = r.json()
-    raw = data["message"]["content"]
+    raw = data["message"].get("content", "")
     answer = _clean(raw)
+    if not answer:
+        # DEBUG を切っていても気づけるよう、空の答えは warning で残す
+        log.warning(
+            "LLM の content が空: model=%s done_reason=%s think_off=%s thinking=%r",
+            config.OLLAMA_MODEL, data.get("done_reason"), config.OLLAMA_THINK_OFF,
+            data["message"].get("thinking", "")[:80],
+        )
     # Ollama が返す所要時間は ns 単位
     log.debug(
         "ollama stats: load=%.2fs prompt_tokens=%s gen_tokens=%s gen=%.2fs done_reason=%s",
