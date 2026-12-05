@@ -48,4 +48,5 @@ python -m pytest tests
 
 ## クレジット
 
-音声合成 VOICEVOX:ずんだもん(利用規約に沿って表記すること)
+音声合成 VOICEVOX:中国うさぎ
+https://zunko.jp/con_ongen_kiyaku.html
