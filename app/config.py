@@ -11,7 +11,11 @@ WINDOW_MINUTES = int(os.getenv("NISHISAMA_WINDOW_MINUTES", "5"))
 # 開発用。1 にすると毎分ひらく(本番では設定しない)
 DEV_ALWAYS_OPEN = os.getenv("NISHISAMA_DEV_ALWAYS_OPEN") == "1"
 
-DB_PATH = Path(os.getenv("NISHISAMA_DB", BASE_DIR / "nishisama.db"))
+# 開発用。1 にすると、STT / LLM / TTS のデバッグログをコンソールに出す
+# (子どもの発話と答えの文字も出るので、本番では設定しない)
+DEBUG = os.getenv("NISHISAMA_DEBUG") == "1"
+
+DB_PATH =Path(os.getenv("NISHISAMA_DB", BASE_DIR / "nishisama.db"))
 
 # 親用のログ画面の合言葉。空ならログ画面は無効
 ADMIN_TOKEN = os.getenv("NISHISAMA_ADMIN_TOKEN", "")

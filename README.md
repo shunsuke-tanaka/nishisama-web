@@ -25,6 +25,16 @@ tailscale serve --bg 8000
 
 `NISHISAMA_DEV_ALWAYS_OPEN=1` を付けて起動すると、毎分ひらく。本番では付けない。
 
+## デバッグログ
+
+`NISHISAMA_DEBUG=1` を付けて起動すると、faster-whisper / LLM(Ollama)/ VOICEVOX それぞれの所要時間・入出力をコンソール(stderr)に出す。子どもの発話と答えの文字も出るので、本番では付けない。
+
+```sh
+NISHISAMA_DEBUG=1 uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Windows の PowerShell なら `$env:NISHISAMA_DEBUG="1"` を先に実行する。
+
 ## 親用のログ
 
 `NISHISAMA_ADMIN_TOKEN=合言葉` を付けて起動し、`/log?token=合言葉` を開く。
