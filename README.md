@@ -2,11 +2,11 @@
 
 毎時 00 分から 5 分間だけ、子どもの声に一言で答える神託機械の Web フロント。
 
-## Windows での動かし方
+## Usage (Windows)
 
 1. Ollama を入れて `ollama pull gemma3:12b`
-2. VOICEVOX を起動しておく(ENGINE が `127.0.0.1:50021` で待つ)
-3. 依存を入れて起動する
+2. VOICEVOX を起動(`127.0.0.1:50021`)
+3. アプリケーション起動
 
 ```sh
 python -m venv .venv
@@ -21,19 +21,18 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 tailscale serve --bg 8000
 ```
 
-## 開発中に時間外で試す
+## 開発向け
 
-`NISHISAMA_DEV_ALWAYS_OPEN=1` を付けて起動すると、毎分ひらく。本番では付けない。
+- `NISHISAMA_DEV_ALWAYS_OPEN=1`
+  - 時間制限の緩和
+- `NISHISAMA_DEBUG=1`
+  - コンソールにデバッグログを出す
 
-## デバッグログ
-
-`NISHISAMA_DEBUG=1` を付けて起動すると、faster-whisper / LLM(Ollama)/ VOICEVOX それぞれの所要時間・入出力をコンソール(stderr)に出す。子どもの発話と答えの文字も出るので、本番では付けない。
-
-```sh
-NISHISAMA_DEBUG=1 uvicorn app.main:app --host 127.0.0.1 --port 8000
+e.g. Windows の PowerShell:
 ```
-
-Windows の PowerShell なら `$env:NISHISAMA_DEBUG="1"` を先に実行する。
+$env:NISHISAMA_DEV_ALWAYS_OPEN="1"
+$env:NISHISAMA_DEBUG="1"
+```
 
 ## 親用のログ
 
